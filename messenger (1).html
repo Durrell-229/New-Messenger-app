@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ConnectChat — Messagerie</title>
+<link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== VARIABLES ===== */
+:root {
+  --primary: #0084ff;
+  --primary-dark: #0066cc;
+  --primary-light: #e7f3ff;
+  --primary-gradient: linear-gradient(135deg, #0084ff, #00b4ff);
+  --bg: #f0f2f5;
+  --sidebar-bg: #ffffff;
+  --chat-bg: #ffffff;
+  --bubble-out: linear-gradient(135deg, #0084ff, #00b4ff);
+  --bubble-in: #f0f0f0;
+  --text: #050505;
+  --text-secondary: #65676b;
+  --text-placeholder: #bcc0c4;
+  --border: #e4e6eb;
+  --hover: #f2f2f2;
+  --active: #e7f3ff;
+  --online: #31a24c;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --radius: 18px;
+  --radius-sm: 8px;
+  --sidebar-w: 360px;
+  --font: 'Nunito', sans-serif;
+  --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+[data-theme="dark"] {
+  --bg: #18191a;
+  --sidebar-bg: #242526;
+  --chat-bg: #18191a;
+  --bubble-in: #3a3b3c;
+  --text: #e4e6eb;
+  --text-secondary: #b0b3b8;
+  --text-placeholder: #6b6c6f;
+  --border: #3e4042;
+  --hover: #3a3b3c;
+  --active: #3a3b3c;
+  --primary-light: #263951;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  height:100%;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#bcc0c4; border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:#9ea3a8; }
+
+/* ===== AUTH SCREEN ===== */
+#authScreen {
+  position:fixed; inset:0;
+  background: linear-gradient(135deg, #0084ff 0%, #00b4ff 50%, #0066cc 100%);
+  display:flex; align-items:center; justify-content:center;
+  z-index:1000;
+  overflow:auto;
+  padding:20px;
+}
+
+.auth-card {
+  background:#fff;
+  border-radius:20px;
+  padding:44px 40px;
+  width:100%; max-width:420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: authIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes authIn {
+  from { opacity:0; transform:translateY(40px) scale(0.95); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+
+.auth-logo {
+  text-align:center;
+  margin-bottom:32px;
+}
+
+.auth-logo-icon {
+  width:72px; height:72px;
+  background: var(--primary-gradient);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto 12px;
+  font-size:2rem;
+  box-shadow: 0 8px 24px rgba(0,132,255,0.35);
+}
+
+.auth-logo h1 {
+  font-size:1.7rem;
+  font-weight:800;
+  background: var(--primary-gradient);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:-0.02em;
+}
+
+.auth-logo p {
+  color: #65676b;
+  font-size:0.9rem;
+  margin-top:4px;
+}
+
+.auth-tabs {
+  display:flex;
+  gap:0;
+  background:#f0f2f5;
+  border-radius:12px;
+  padding:4px;
+  margin-bottom:28px;
+}
+
+.auth-tab {
+  flex:1;
+  padding:10px;
+  border:none;
+  background:transparent;
+  border-radius:10px;
+  font-family:var(--font);
+  font-size:0.9rem;
+  font-weight:600;
+  color:#65676b;
+  cursor:pointer;
+  transition:all var(--transition);
+}
+
+.auth-tab.active {
+  background:#fff;
+  color:var(--primary);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.auth-form { display:none; }
+.auth-form.active { display:block; }
+
+.auth-field {
+  margin-bottom:16px;
+}
+
+.auth-field label {
+  display:block;
+  font-size:0.82rem;
+  font-weight:600;
+  color:#65676b;
+  margin-bottom:6px;
+  letter-spacing:0.02em;
+}
+
+.auth-field input {
+  width:100%;
+  padding:13px 16px;
+  border:2px solid #e4e6eb;
+  border-radius:12px;
+  font-family:var(--font);
+  font-size:0.95rem;
+  color:#050505;
+  outline:none;
+  transition:border-color var(--transition), box-shadow var(--transition);
+  background:#fff;
+}
+
+.auth-field input:focus {
+  border-color:var(--primary);
+  box-shadow: 0 0 0 4px rgba(0,132,255,0.12);
+}
+
+.auth-field input::placeholder { color:#bcc0c4; }
+
+.auth-btn {
+  width:100%;
+  padding:14px;
+  background: var(--primary-gradient);
+  border:none;
+  border-radius:12px;
+  color:#fff;
+  font-family:var(--font);
+  font-size:1rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all var(--transition);
+  margin-top:8px;
+  letter-spacing:0.02em;
+  box-shadow: 0 4px 16px rgba(0,132,255,0.35);
+}
+
+.auth-btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(0,132,255,0.45); }
+.auth-btn:active { transform:translateY(0); }
+.auth-btn:disabled { opacity:0.7; cursor:default; transform:none; }
+
+.auth-error {
+  background:#fff0f0;
+  border:1px solid #ffb3b3;
+  color:#d32f2f;
+  padding:10px 14px;
+  border-radius:10px;
+  font-size:0.85rem;
+  margin-bottom:14px;
+  display:none;
+}
+
+.auth-divider {
+  display:flex; align-items:center; gap:12px;
+  margin:20px 0;
+  color:#bcc0c4;
+  font-size:0.82rem;
+}
+.auth-divider::before, .auth-divider::after {
+  content:''; flex:1; height:1px; background:#e4e6eb;
+}
+
+/* ===== MAIN APP ===== */
+#app {
+  display:none;
+  height:100vh;
+  overflow:hidden;
+}
+
+.app-layout {
+  display:flex;
+  height:100%;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  flex-shrink:0;
+  z-index:100;
+  transition: transform var(--transition), width var(--transition);
+}
+
+/* SIDEBAR HEADER */
+.sidebar-header {
+  padding:16px 16px 8px;
+  flex-shrink:0;
+}
+
+.sidebar-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+}
+
+.sidebar-title {
+  font-size:1.5rem;
+  font-weight:800;
+  color:var(--text);
+  letter-spacing:-0.02em;
+}
+
+.sidebar-actions {
+  display:flex;
+  gap:6px;
+}
+
+.icon-btn {
+  width:36px; height:36px;
+  border-radius:50%;
+  background:var(--hover);
+  border:none;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem;
+  transition:background var(--transition);
+  color:var(--text);
+}
+.icon-btn:hover { background:var(--border); }
+
+/* SEARCH */
+.search-bar {
+  position:relative;
+  margin-bottom:8px;
+}
+
+.search-bar input {
+  width:100%;
+  padding:9px 16px 9px 40px;
+  background:var(--hover);
+  border:none;
+  border-radius:20px;
+  font-family:var(--font);
+  font-size:0.9rem;
+  color:var(--text);
+  outline:none;
+  transition:background var(--transition);
+}
+
+.search-bar input:focus { background:var(--active); }
+.search-bar input::placeholder { color:var(--text-placeholder); }
+.search-bar .search-icon {
+  position:absolute;
+  left:13px; top:50%; transform:translateY(-50%);
+  font-size:0.9rem;
+  color:var(--text-placeholder);
+  pointer-events:none;
+}
+
+/* STORY STRIP */
+.stories-strip {
+  padding:8px 16px 4px;
+  flex-shrink:0;
+}
+
+.stories-label {
+  font-size:0.78rem;
+  font-weight:600;
+  color:var(--text-secondary);
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+
+.stories-row {
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding-bottom:4px;
+}
+.stories-row::-webkit-scrollbar { display:none; }
+
+.story-item {
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+}
+
+.story-avatar {
+  width:52px; height:52px;
+  border-radius:50%;
+  border:3px solid var(--primary);
+  padding:2px;
+  background: var(--sidebar-bg);
+  position:relative;
+}
+
+.story-avatar img,
+.story-avatar .avatar-placeholder {
+  width:100%; height:100%;
+  border-radius:50%;
+  object-fit:cover;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.3rem;
+  background: linear-gradient(135deg, #e8e8e8, #d0d0d0);
+}
+
+.story-add {
+  border-color:var(--border);
+  background:var(--primary);
+}
+.story-add .avatar-placeholder {
+  background:transparent;
+  color:#fff;
+  font-size:1.5rem;
+}
+
+.story-name {
+  font-size:0.68rem;
+  font-weight:600;
+  color:var(--text-secondary);
+  max-width:52px;
+  text-align:center;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+/* FILTER TABS */
+.filter-tabs {
+  display:flex;
+  gap:8px;
+  padding:8px 16px;
+  flex-shrink:0;
+  overflow-x:auto;
+}
+.filter-tabs::-webkit-scrollbar { display:none; }
+
+.filter-tab {
+  padding:7px 16px;
+  border-radius:20px;
+  border:none;
+  background:var(--hover);
+  color:var(--text-secondary);
+  font-family:var(--font);
+  font-size:0.85rem;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all var(--transition);
+}
+
+.filter-tab.active {
+  background:var(--primary-light);
+  color:var(--primary);
+}
+
+/* CONVERSATION LIST */
+.conv-list {
+  flex:1;
+  overflow-y:auto;
+  padding:4px 8px;
+}
+
+.conv-item {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 10px;
+  border-radius:12px;
+  cursor:pointer;
+  transition:background var(--transition);
+  position:relative;
+}
+.conv-item:hover { background:var(--hover); }
+.conv-item.active { background:var(--active); }
+
+.conv-avatar {
+  position:relative;
+  flex-shrink:0;
+}
+
+.conv-avatar-img {
+  width:54px; height:54px;
+  border-radius:50%;
+  background: linear-gradient(135deg, #e8e8e8, #d0d0d0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.4rem;
+  object-fit:cover;
+  flex-shrink:0;
+  overflow:hidden;
+}
+
+.avatar-emoji { font-size:1.5rem; }
+
+.online-dot {
+  position:absolute;
+  bottom:2px; right:2px;
+  width:13px; height:13px;
+  background:var(--online);
+  border-radius:50%;
+  border:2px solid var(--sidebar-bg);
+}
+
+.conv-info {
+  flex:1;
+  min-width:0;
+}
+
+.conv-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin-bottom:3px;
+}
+
+.conv-name {
+  font-size:0.95rem;
+  font-weight:700;
+  color:var(--text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.conv-time {
+  font-size:0.72rem;
+  color:var(--text-secondary);
+  white-space:nowrap;
+  flex-shrink:0;
+  margin-left:8px;
+}
+.conv-time.unread { color:var(--primary); font-weight:700; }
+
+.conv-preview {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.conv-last-msg {
+  font-size:0.85rem;
+  color:var(--text-secondary);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex:1;
+}
+.conv-last-msg.unread { color:var(--text); font-weight:700; }
+
+.unread-badge {
+  background:var(--primary);
+  color:#fff;
+  border-radius:12px;
+  padding:2px 7px;
+  font-size:0.72rem;
+  font-weight:700;
+  flex-shrink:0;
+  min-width:20px;
+  text-align:center;
+}
+
+/* SIDEBAR FOOTER NAV */
+.sidebar-nav {
+  border-top:1px solid var(--border);
+  padding:10px 8px;
+  display:flex;
+  justify-content:space-around;
+  flex-shrink:0;
+}
+
+.nav-btn {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  padding:8px 12px;
+  border:none;
+  background:transparent;
+  border-radius:12px;
+  cursor:pointer;
+  transition:background var(--transition);
+  font-family:var(--font);
+  font-size:0.68rem;
+  font-weight:600;
+  color:var(--text-secondary);
+  min-width:60px;
+}
+.nav-btn:hover { background:var(--hover); }
+.nav-btn.active { color:var(--primary); }
+.nav-btn .nav-icon { font-size:1.3rem; }
+
+/* ===== CHAT AREA ===== */
+.chat-area {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  background:var(--chat-bg);
+  min-width:0;
+}
+
+/* EMPTY STATE */
+.empty-state {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  color:var(--text-secondary);
+}
+
+.empty-icon {
+  width:100px; height:100px;
+  background: var(--primary-gradient);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:2.8rem;
+  box-shadow: 0 12px 36px rgba(0,132,255,0.3);
+}
+
+.empty-state h2 { font-size:1.4rem; font-weight:800; color:var(--text); }
+.empty-state p { font-size:0.9rem; max-width:280px; text-align:center; }
+
+/* CHAT HEADER */
+.chat-header {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  background:var(--sidebar-bg);
+  flex-shrink:0;
+  box-shadow: var(--shadow);
+}
+
+.chat-header-avatar {
+  width:42px; height:42px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#e8e8e8,#d0d0d0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem;
+  flex-shrink:0;
+  position:relative;
+}
+
+.chat-header-info { flex:1; min-width:0; }
+.chat-header-name {
+  font-size:1rem;
+  font-weight:700;
+  color:var(--text);
+}
+.chat-header-status {
+  font-size:0.78rem;
+  color:var(--text-secondary);
+}
+.chat-header-status.online { color:var(--online); }
+
+.chat-header-actions {
+  display:flex;
+  gap:4px;
+}
+
+.chat-header-btn {
+  width:38px; height:38px;
+  border-radius:50%;
+  border:none;
+  background:var(--hover);
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem;
+  transition:background var(--transition);
+  color:var(--primary);
+}
+.chat-header-btn:hover { background:var(--active); }
+
+/* MESSAGES AREA */
+.messages-area {
+  flex:1;
+  overflow-y:auto;
+  padding:16px 16px 8px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  background: var(--chat-bg);
+}
+
+/* DATE SEPARATOR */
+.date-sep {
+  text-align:center;
+  margin:16px 0 8px;
+}
+.date-sep span {
+  background:var(--hover);
+  color:var(--text-secondary);
+  font-size:0.75rem;
+  font-weight:600;
+  padding:4px 12px;
+  border-radius:12px;
+}
+
+/* MESSAGE BUBBLE */
+.msg-group {
+  display:flex;
+  flex-direction:column;
+  margin:2px 0;
+}
+
+.msg-row {
+  display:flex;
+  align-items:flex-end;
+  gap:6px;
+  margin:1px 0;
+}
+
+.msg-row.out {
+  flex-direction:row-reverse;
+}
+
+.msg-avatar-sm {
+  width:28px; height:28px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#e8e8e8,#d0d0d0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.85rem;
+  flex-shrink:0;
+  align-self:flex-end;
+}
+
+.msg-avatar-sm.hidden { visibility:hidden; }
+
+.bubble {
+  max-width:65%;
+  padding:10px 14px;
+  border-radius:20px;
+  font-size:0.9rem;
+  line-height:1.45;
+  position:relative;
+  word-wrap:break-word;
+  transition:transform var(--transition);
+  cursor:pointer;
+}
+.bubble:hover { transform:scale(1.01); }
+
+.bubble.out {
+  background: var(--bubble-out);
+  color:#fff;
+  border-bottom-right-radius:4px;
+  margin-left:auto;
+}
+
+.bubble.in {
+  background:var(--bubble-in);
+  color:var(--text);
+  border-bottom-left-radius:4px;
+}
+
+.bubble.out + .bubble.out { border-top-right-radius:8px; }
+.bubble.in + .bubble.in { border-top-left-radius:8px; }
+
+/* Reactions on bubble */
+.bubble-reactions {
+  display:flex;
+  gap:2px;
+  margin-top:4px;
+}
+.reaction-chip {
+  background:var(--sidebar-bg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:2px 6px;
+  font-size:0.78rem;
+  cursor:pointer;
+  box-shadow: var(--shadow);
+  transition:transform var(--transition);
+}
+.reaction-chip:hover { transform:scale(1.15); }
+
+/* Message meta */
+.msg-meta {
+  font-size:0.7rem;
+  color:var(--text-secondary);
+  margin:2px 6px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.msg-meta.out { justify-content:flex-end; }
+
+.msg-read { color:var(--primary); }
+
+/* Typing indicator */
+.typing-indicator {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 0;
+  color:var(--text-secondary);
+  font-size:0.82rem;
+}
+.typing-dots {
+  display:flex; gap:3px;
+}
+.typing-dot {
+  width:7px; height:7px;
+  background:var(--text-placeholder);
+  border-radius:50%;
+  animation:typingDot 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay:0.2s; }
+.typing-dot:nth-child(3) { animation-delay:0.4s; }
+@keyframes typingDot {
+  0%,60%,100% { transform:translateY(0); opacity:0.4; }
+  30% { transform:translateY(-5px); opacity:1; }
+}
+
+/* Image message */
+.msg-img {
+  max-width:240px;
+  border-radius:16px;
+  cursor:pointer;
+  transition:transform var(--transition);
+  display:block;
+}
+.msg-img:hover { transform:scale(1.02); }
+
+/* Voice msg */
+.voice-msg {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 14px;
+  min-width:180px;
+}
+.voice-btn {
+  width:32px; height:32px;
+  border-radius:50%;
+  border:none;
+  background:rgba(255,255,255,0.3);
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  color:#fff;
+  font-size:0.9rem;
+  flex-shrink:0;
+}
+.voice-wave {
+  flex:1;
+  height:24px;
+  display:flex;
+  align-items:center;
+  gap:2px;
+}
+.voice-bar {
+  width:3px;
+  background:rgba(255,255,255,0.7);
+  border-radius:2px;
+  transition:height 0.3s;
+}
+.voice-dur { font-size:0.75rem; color:rgba(255,255,255,0.8); }
+
+/* Emoji-only message */
+.bubble.emoji-only {
+  background:transparent !important;
+  font-size:2.5rem;
+  padding:4px 0;
+  line-height:1.2;
+}
+
+/* ===== MESSAGE INPUT ===== */
+.input-area {
+  border-top:1px solid var(--border);
+  background:var(--sidebar-bg);
+  padding:10px 12px;
+  flex-shrink:0;
+}
+
+/* Reply preview */
+.reply-preview {
+  display:none;
+  align-items:center;
+  gap:10px;
+  padding:8px 12px;
+  background:var(--hover);
+  border-radius:10px;
+  margin-bottom:8px;
+  border-left:3px solid var(--primary);
+}
+.reply-preview.visible { display:flex; }
+.reply-preview-text { flex:1; font-size:0.82rem; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reply-preview-close { cursor:pointer; color:var(--text-secondary); font-size:1rem; background:none; border:none; }
+
+/* Input row */
+.input-row {
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+}
+
+.input-actions-left {
+  display:flex;
+  gap:2px;
+  flex-shrink:0;
+}
+
+.input-action-btn {
+  width:38px; height:38px;
+  border-radius:50%;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem;
+  transition:background var(--transition);
+  color:var(--primary);
+}
+.input-action-btn:hover { background:var(--active); }
+
+.input-box {
+  flex:1;
+  background:var(--hover);
+  border-radius:22px;
+  padding:10px 16px;
+  display:flex;
+  align-items:flex-end;
+  gap:8px;
+  min-height:42px;
+  max-height:120px;
+  overflow:hidden;
+}
+
+.input-text {
+  flex:1;
+  border:none;
+  background:transparent;
+  font-family:var(--font);
+  font-size:0.92rem;
+  color:var(--text);
+  outline:none;
+  resize:none;
+  line-height:1.45;
+  max-height:100px;
+  overflow-y:auto;
+}
+.input-text::placeholder { color:var(--text-placeholder); }
+
+.input-emoji-btn {
+  background:none;
+  border:none;
+  cursor:pointer;
+  font-size:1.2rem;
+  padding:0;
+  line-height:1;
+  color:var(--primary);
+  transition:transform var(--transition);
+  flex-shrink:0;
+}
+.input-emoji-btn:hover { transform:scale(1.2); }
+
+.send-btn {
+  width:38px; height:38px;
+  border-radius:50%;
+  border:none;
+  background: var(--primary-gradient);
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem;
+  transition:all var(--transition);
+  box-shadow: 0 2px 8px rgba(0,132,255,0.35);
+  flex-shrink:0;
+  color:#fff;
+}
+.send-btn:hover { transform:scale(1.08); box-shadow:0 4px 12px rgba(0,132,255,0.45); }
+.send-btn.like-mode { background:linear-gradient(135deg,#f7971e,#ffd200); }
+
+/* ===== EMOJI PICKER ===== */
+.emoji-picker {
+  position:absolute;
+  bottom:70px; right:16px;
+  background:var(--sidebar-bg);
+  border:1px solid var(--border);
+  border-radius:16px;
+  box-shadow:var(--shadow-lg);
+  padding:12px;
+  display:none;
+  z-index:200;
+  width:320px;
+}
+.emoji-picker.visible { display:block; animation:fadeUp 0.2s ease; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.emoji-categories {
+  display:flex;
+  gap:4px;
+  margin-bottom:10px;
+  overflow-x:auto;
+}
+.emoji-categories::-webkit-scrollbar { display:none; }
+.emoji-cat-btn {
+  padding:6px 10px;
+  border-radius:8px;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  font-size:1.1rem;
+  transition:background var(--transition);
+  flex-shrink:0;
+}
+.emoji-cat-btn:hover, .emoji-cat-btn.active { background:var(--hover); }
+
+.emoji-grid {
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:2px;
+  max-height:200px;
+  overflow-y:auto;
+}
+.emoji-btn {
+  width:100%; aspect-ratio:1;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  font-size:1.3rem;
+  border-radius:6px;
+  transition:background var(--transition), transform var(--transition);
+  display:flex; align-items:center; justify-content:center;
+}
+.emoji-btn:hover { background:var(--hover); transform:scale(1.2); }
+
+/* ===== REACTION MENU ===== */
+.reaction-menu {
+  position:absolute;
+  background:var(--sidebar-bg);
+  border:1px solid var(--border);
+  border-radius:30px;
+  box-shadow:var(--shadow-lg);
+  padding:6px 10px;
+  display:flex; gap:6px;
+  z-index:300;
+  animation:fadeUp 0.2s ease;
+}
+.react-btn {
+  font-size:1.5rem;
+  cursor:pointer;
+  transition:transform var(--transition);
+  border:none; background:transparent;
+}
+.react-btn:hover { transform:scale(1.4) translateY(-4px); }
+
+/* ===== RIGHT PANEL ===== */
+.right-panel {
+  width:320px;
+  background:var(--sidebar-bg);
+  border-left:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  flex-shrink:0;
+  overflow-y:auto;
+  transition:width var(--transition), opacity var(--transition);
+}
+.right-panel.hidden { width:0; overflow:hidden; opacity:0; }
+
+.rp-header {
+  padding:16px;
+  border-bottom:1px solid var(--border);
+}
+.rp-title { font-size:1rem; font-weight:700; }
+.rp-close { float:right; cursor:pointer; background:none; border:none; color:var(--text-secondary); font-size:1.1rem; }
+
+.rp-profile {
+  padding:20px 16px;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+}
+.rp-avatar {
+  width:72px; height:72px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#0084ff,#00b4ff);
+  display:flex; align-items:center; justify-content:center;
+  font-size:2rem;
+  margin:0 auto 12px;
+}
+.rp-name { font-size:1.1rem; font-weight:700; }
+.rp-status { font-size:0.82rem; color:var(--text-secondary); margin-top:4px; }
+
+.rp-actions {
+  display:flex;
+  justify-content:center;
+  gap:16px;
+  padding:12px 16px;
+}
+.rp-action {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+}
+.rp-action-icon {
+  width:36px; height:36px;
+  background:var(--hover);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem;
+  transition:background var(--transition);
+}
+.rp-action-icon:hover { background:var(--active); }
+.rp-action-label { font-size:0.72rem; color:var(--text-secondary); }
+
+.rp-section {
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+}
+.rp-section-title {
+  font-size:0.9rem;
+  font-weight:700;
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.rp-section-more {
+  font-size:0.8rem;
+  color:var(--primary);
+  cursor:pointer;
+  background:none;
+  border:none;
+  font-family:var(--font);
+  font-weight:600;
+}
+.rp-media-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+}
+.rp-media-item {
+  aspect-ratio:1;
+  border-radius:8px;
+  background:linear-gradient(135deg,#e8e8e8,#d0d0d0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.5rem;
+  cursor:pointer;
+  overflow:hidden;
+  transition:opacity var(--transition);
+}
+.rp-media-item:hover { opacity:0.8; }
+
+/* ===== NOTIFICATION TOAST ===== */
+#toastContainer {
+  position:fixed;
+  bottom:24px; left:50%; transform:translateX(-50%);
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  pointer-events:none;
+}
+.toast {
+  background:rgba(0,0,0,0.82);
+  color:#fff;
+  padding:10px 20px;
+  border-radius:24px;
+  font-size:0.88rem;
+  font-weight:600;
+  pointer-events:all;
+  animation:toastIn 0.3s ease;
+  backdrop-filter:blur(10px);
+  box-shadow:var(--shadow-lg);
+}
+@keyframes toastIn {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ===== CALL OVERLAY ===== */
+#callOverlay {
+  position:fixed; inset:0;
+  background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+  z-index:5000;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:24px;
+}
+.call-avatar {
+  width:120px; height:120px;
+  border-radius:50%;
+  background:var(--primary-gradient);
+  display:flex; align-items:center; justify-content:center;
+  font-size:3.5rem;
+  box-shadow: 0 0 0 0 rgba(0,132,255,0.7);
+  animation:callPulse 2s infinite;
+}
+@keyframes callPulse {
+  0% { box-shadow:0 0 0 0 rgba(0,132,255,0.7); }
+  70% { box-shadow:0 0 0 30px rgba(0,132,255,0); }
+  100% { box-shadow:0 0 0 0 rgba(0,132,255,0); }
+}
+.call-name { color:#fff; font-size:1.5rem; font-weight:700; }
+.call-status { color:rgba(255,255,255,0.6); font-size:0.9rem; }
+.call-timer { color:#fff; font-size:1.1rem; font-weight:600; font-family:monospace; }
+.call-actions { display:flex; gap:20px; }
+.call-btn {
+  width:64px; height:64px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.5rem;
+  transition:all var(--transition);
+}
+.call-btn:hover { transform:scale(1.1); }
+.call-btn.end { background:#ff3b30; color:#fff; }
+.call-btn.mute { background:rgba(255,255,255,0.2); color:#fff; }
+.call-btn.cam  { background:rgba(255,255,255,0.2); color:#fff; }
+.call-btn.speaker { background:rgba(255,255,255,0.2); color:#fff; }
+
+/* ===== IMAGE VIEWER ===== */
+#imgViewer {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.9);
+  z-index:4000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+}
+#imgViewer img { max-width:90vw; max-height:90vh; border-radius:8px; }
+#imgViewer .close-viewer {
+  position:absolute; top:16px; right:20px;
+  color:#fff; font-size:2rem; cursor:pointer; background:none; border:none;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.5);
+  z-index:3000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+}
+.modal-overlay.active { display:flex; }
+.modal-box {
+  background:var(--sidebar-bg);
+  border-radius:20px;
+  padding:28px;
+  width:90%; max-width:440px;
+  animation:authIn 0.3s ease;
+}
+.modal-title { font-size:1.1rem; font-weight:700; margin-bottom:20px; }
+.modal-input {
+  width:100%;
+  padding:12px 16px;
+  border:2px solid var(--border);
+  border-radius:12px;
+  font-family:var(--font);
+  font-size:0.95rem;
+  color:var(--text);
+  background:var(--chat-bg);
+  outline:none;
+  margin-bottom:12px;
+}
+.modal-input:focus { border-color:var(--primary); }
+.modal-btns { display:flex; gap:10px; justify-content:flex-end; }
+.modal-btn {
+  padding:10px 22px;
+  border-radius:10px;
+  border:none;
+  font-family:var(--font);
+  font-size:0.9rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all var(--transition);
+}
+.modal-btn.primary { background:var(--primary); color:#fff; }
+.modal-btn.primary:hover { background:var(--primary-dark); }
+.modal-btn.cancel { background:var(--hover); color:var(--text); }
+.modal-btn.cancel:hover { background:var(--border); }
+
+/* ===== MOBILE TOGGLE ===== */
+.mobile-back {
+  display:none;
+  width:38px; height:38px;
+  border-radius:50%;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  font-size:1.3rem;
+  align-items:center; justify-content:center;
+  color:var(--primary);
+  flex-shrink:0;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 100vw; }
+
+  .sidebar {
+    position:fixed; inset:0;
+    width:100%; z-index:200;
+    transform:translateX(0);
+    transition:transform 0.3s ease;
+  }
+  .sidebar.hidden-mobile { transform:translateX(-100%); }
+
+  .chat-area {
+    position:fixed; inset:0;
+    z-index:201;
+    transform:translateX(100%);
+    transition:transform 0.3s ease;
+  }
+  .chat-area.active-mobile { transform:translateX(0); }
+
+  .right-panel { display:none !important; }
+  .mobile-back { display:flex; }
+
+  .bubble { max-width:80%; }
+}
+
+@media (max-width:1200px) {
+  .right-panel { display:none; }
+}
+
+/* ===== THEME TOGGLE ===== */
+.theme-btn { font-size:1.1rem; }
+
+/* ===== LOADING SPINNER ===== */
+.spinner {
+  width:20px; height:20px;
+  border:2px solid rgba(255,255,255,0.3);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  display:inline-block;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ===== STATUS STORIES VIEWER ===== */
+#storyViewer {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.92);
+  z-index:4500;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.story-view-content {
+  width:100%; max-width:400px;
+  background:linear-gradient(135deg,#1a1a2e,#16213e);
+  border-radius:20px;
+  padding:32px 24px;
+  text-align:center;
+  color:#fff;
+  position:relative;
+}
+.story-progress {
+  height:3px;
+  background:rgba(255,255,255,0.3);
+  border-radius:2px;
+  margin-bottom:20px;
+}
+.story-progress-fill {
+  height:100%;
+  background:#fff;
+  border-radius:2px;
+  animation:storyProgress 5s linear forwards;
+}
+@keyframes storyProgress { to { width:100%; } }
+.story-close {
+  position:absolute; top:12px; right:16px;
+  background:none; border:none; color:#fff; font-size:1.5rem; cursor:pointer;
+}
+
+/* ===== GIF PICKER ===== */
+.gif-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  max-height:300px;
+  overflow-y:auto;
+}
+.gif-item {
+  border-radius:8px;
+  background:var(--hover);
+  aspect-ratio:16/9;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+  font-size:2rem;
+  transition:transform var(--transition);
+}
+.gif-item:hover { transform:scale(1.03); }
+
+/* ===== ONLINE USERS STRIP ===== */
+.online-strip {
+  padding:4px 16px 8px;
+  flex-shrink:0;
+}
+.online-strip-title {
+  font-size:0.75rem;
+  font-weight:700;
+  color:var(--text-secondary);
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  margin-bottom:8px;
+}
+.online-avatars {
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+}
+.online-avatars::-webkit-scrollbar { display:none; }
+.online-av {
+  flex-shrink:0;
+  position:relative;
+  cursor:pointer;
+}
+.online-av-img {
+  width:40px; height:40px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#e8e8e8,#d0d0d0);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem;
+  border:2px solid var(--sidebar-bg);
+}
+.online-av .online-dot {
+  width:11px; height:11px;
+  position:absolute; bottom:0; right:0;
+  border:2px solid var(--sidebar-bg);
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH ===================== -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">💬</div>
+      <h1>ConnectChat</h1>
+      <p>Connectez-vous avec vos proches</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login', this)">Connexion</button>
+      <button class="auth-tab" onclick="switchAuthTab('register', this)">Inscription</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="auth-form active" id="loginForm">
+      <div class="auth-error" id="loginError"></div>
+      <div class="auth-field">
+        <label>Adresse email</label>
+        <input type="email" id="loginEmail" placeholder="votre@email.com" autocomplete="email">
+      </div>
+      <div class="auth-field">
+        <label>Mot de passe</label>
+        <input type="password" id="loginPwd" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="auth-btn" id="loginBtn" onclick="doLogin()">Se connecter</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="auth-form" id="registerForm">
+      <div class="auth-error" id="registerError"></div>
+      <div class="auth-field">
+        <label>Prénom &amp; Nom</label>
+        <input type="text" id="regName" placeholder="Jean Dupont">
+      </div>
+      <div class="auth-field">
+        <label>Adresse email</label>
+        <input type="email" id="regEmail" placeholder="votre@email.com">
+      </div>
+      <div class="auth-field">
+        <label>Mot de passe</label>
+        <input type="password" id="regPwd" placeholder="Minimum 6 caractères">
+      </div>
+      <button class="auth-btn" id="registerBtn" onclick="doRegister()">Créer mon compte</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div id="app">
+  <div class="app-layout">
+
+    <!-- ===== SIDEBAR ===== -->
+    <div class="sidebar" id="sidebar">
+      <!-- Header -->
+      <div class="sidebar-header">
+        <div class="sidebar-top">
+          <span class="sidebar-title">Messages</span>
+          <div class="sidebar-actions">
+            <button class="icon-btn theme-btn" onclick="toggleTheme()" title="Thème">🌙</button>
+            <button class="icon-btn" onclick="openNewConvModal()" title="Nouveau message">✏️</button>
+            <button class="icon-btn" onclick="openProfileModal()" title="Profil">⚙️</button>
+          </div>
+        </div>
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Rechercher dans Messages" oninput="filterConvs()">
+        </div>
+      </div>
+
+      <!-- Online Strip -->
+      <div class="online-strip">
+        <div class="online-strip-title">En ligne</div>
+        <div class="online-avatars" id="onlineAvatars"></div>
+      </div>
+
+      <!-- Filter tabs -->
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setFilter('all',this)">Toutes</button>
+        <button class="filter-tab" onclick="setFilter('unread',this)">Non lues</button>
+        <button class="filter-tab" onclick="setFilter('groups',this)">Groupes</button>
+        <button class="filter-tab" onclick="setFilter('archived',this)">Archivées</button>
+      </div>
+
+      <!-- Conversation list -->
+      <div class="conv-list" id="convList">
+        <div style="text-align:center;padding:40px 20px;color:var(--text-secondary);font-size:0.9rem">
+          Chargement des conversations...
+        </div>
+      </div>
+
+      <!-- Bottom nav -->
+      <div class="sidebar-nav">
+        <button class="nav-btn active" id="navMsg" onclick="setNav('messages')">
+          <span class="nav-icon">💬</span>Messages
+        </button>
+        <button class="nav-btn" id="navPeople" onclick="setNav('people')">
+          <span class="nav-icon">👥</span>Contacts
+        </button>
+        <button class="nav-btn" id="navStories" onclick="setNav('stories')">
+          <span class="nav-icon">⭕</span>Statuts
+        </button>
+        <button class="nav-btn" id="navCalls" onclick="setNav('calls')">
+          <span class="nav-icon">📞</span>Appels
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== CHAT AREA ===== -->
+    <div class="chat-area" id="chatArea">
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">💬</div>
+        <h2>Vos messages</h2>
+        <p>Envoyez des messages privés à vos amis et à votre famille</p>
+        <button class="auth-btn" style="width:auto;padding:12px 28px;margin-top:8px" onclick="openNewConvModal()">
+          Démarrer une conversation
+        </button>
+      </div>
+
+      <!-- Chat view (hidden initially) -->
+      <div id="chatView" style="display:none;flex-direction:column;height:100%">
+        <!-- Header -->
+        <div class="chat-header" id="chatHeader">
+          <button class="mobile-back" onclick="goBackToList()">←</button>
+          <div class="chat-header-avatar" id="chatHeaderAvatar">👤</div>
+          <div class="chat-header-info">
+            <div class="chat-header-name" id="chatHeaderName">—</div>
+            <div class="chat-header-status" id="chatHeaderStatus">Hors ligne</div>
+          </div>
+          <div class="chat-header-actions">
+            <button class="chat-header-btn" onclick="startCall('audio')" title="Appel audio">📞</button>
+            <button class="chat-header-btn" onclick="startCall('video')" title="Appel vidéo">📹</button>
+            <button class="chat-header-btn" onclick="toggleRightPanel()" title="Infos">ℹ️</button>
+            <button class="chat-header-btn" onclick="openMoreMenu()" title="Plus">⋯</button>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages-area" id="messagesArea"></div>
+
+        <!-- Typing -->
+        <div id="typingArea" style="padding:0 16px 4px;display:none">
+          <div class="typing-indicator">
+            <div class="typing-dots">
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+            </div>
+            <span id="typingName">est en train d'écrire...</span>
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-area" style="position:relative">
+          <!-- Reply preview -->
+          <div class="reply-preview" id="replyPreview">
+            <span>↩️</span>
+            <span class="reply-preview-text" id="replyPreviewText"></span>
+            <button class="reply-preview-close" onclick="cancelReply()">✕</button>
+          </div>
+
+          <div class="input-row">
+            <div class="input-actions-left">
+              <button class="input-action-btn" onclick="triggerFileUpload()" title="Fichier">📎</button>
+              <button class="input-action-btn" onclick="triggerImageUpload()" title="Photo">📷</button>
+              <button class="input-action-btn" onclick="toggleGifPicker()" title="GIF">GIF</button>
+            </div>
+            <div class="input-box">
+              <textarea class="input-text" id="msgInput"
+                placeholder="Aa"
+                rows="1"
+                oninput="onInputChange()"
+                onkeydown="onInputKeydown(event)"></textarea>
+              <button class="input-emoji-btn" onclick="toggleEmojiPicker()">😊</button>
+            </div>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+              <span id="sendIcon">👍</span>
+            </button>
+          </div>
+
+          <!-- Emoji picker -->
+          <div class="emoji-picker" id="emojiPicker">
+            <div class="emoji-categories" id="emojiCats"></div>
+            <div class="emoji-grid" id="emojiGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT PANEL ===== -->
+    <div class="right-panel hidden" id="rightPanel">
+      <div class="rp-header">
+        <button class="rp-close" onclick="toggleRightPanel()">✕</button>
+        <div class="rp-title">Détails du chat</div>
+      </div>
+      <div class="rp-profile">
+        <div class="rp-avatar" id="rpAvatar">👤</div>
+        <div class="rp-name" id="rpName">—</div>
+        <div class="rp-status" id="rpStatus">Hors ligne</div>
+      </div>
+      <div class="rp-actions">
+        <div class="rp-action" onclick="startCall('audio')">
+          <div class="rp-action-icon">📞</div>
+          <div class="rp-action-label">Appeler</div>
+        </div>
+        <div class="rp-action" onclick="startCall('video')">
+          <div class="rp-action-icon">📹</div>
+          <div class="rp-action-label">Vidéo</div>
+        </div>
+        <div class="rp-action" onclick="muteConv()">
+          <div class="rp-action-icon">🔔</div>
+          <div class="rp-action-label">Muet</div>
+        </div>
+        <div class="rp-action" onclick="blockUser()">
+          <div class="rp-action-icon">🚫</div>
+          <div class="rp-action-label">Bloquer</div>
+        </div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-section-title">
+          Photos &amp; Vidéos
+          <button class="rp-section-more">Tout voir</button>
+        </div>
+        <div class="rp-media-grid" id="rpMediaGrid">
+          <div class="rp-media-item">🖼️</div>
+          <div class="rp-media-item">🎬</div>
+          <div class="rp-media-item">📸</div>
+          <div class="rp-media-item">🖼️</div>
+          <div class="rp-media-item">🎥</div>
+          <div class="rp-media-item">📷</div>
+        </div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-section-title">Fichiers partagés</div>
+        <div style="color:var(--text-secondary);font-size:0.85rem">Aucun fichier partagé</div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-section-title">Liens partagés</div>
+        <div style="color:var(--text-secondary);font-size:0.85rem">Aucun lien partagé</div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-section-title" style="color:#ff3b30">Paramètres</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button onclick="archiveConv()" style="text-align:left;background:none;border:none;color:var(--text-secondary);font-family:var(--font);font-size:0.88rem;cursor:pointer;padding:4px 0">📦 Archiver la conversation</button>
+          <button onclick="deleteConvConfirm()" style="text-align:left;background:none;border:none;color:#ff3b30;font-family:var(--font);font-size:0.88rem;cursor:pointer;padding:4px 0">🗑️ Supprimer la conversation</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /app-layout -->
+</div><!-- /app -->
+
+<!-- ===== CALL OVERLAY ===== -->
+<div id="callOverlay">
+  <div class="call-avatar" id="callAvatar">👤</div>
+  <div class="call-name" id="callName">—</div>
+  <div class="call-status" id="callStatus">Appel en cours...</div>
+  <div class="call-timer" id="callTimer">00:00</div>
+  <div class="call-actions">
+    <button class="call-btn mute" id="muteBtn" onclick="toggleMute()">🎤</button>
+    <button class="call-btn end" onclick="endCall()">📵</button>
+    <button class="call-btn cam" id="camBtn" onclick="toggleCam()">📷</button>
+    <button class="call-btn speaker" onclick="toggleSpeaker()">🔊</button>
+  </div>
+</div>
+
+<!-- ===== IMAGE VIEWER ===== -->
+<div id="imgViewer" onclick="closeImgViewer()">
+  <button class="close-viewer" onclick="closeImgViewer()">✕</button>
+  <img id="viewerImg" src="" alt="">
+</div>
+
+<!-- ===== NEW CONVERSATION MODAL ===== -->
+<div class="modal-overlay" id="newConvModal">
+  <div class="modal-box">
+    <div class="modal-title">Nouvelle conversation</div>
+    <input class="modal-input" type="text" id="newConvName" placeholder="Nom ou email du contact...">
+    <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px">
+      Contacts suggérés :
+    </div>
+    <div id="suggestedContacts" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;margin-bottom:16px"></div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeNewConvModal()">Annuler</button>
+      <button class="modal-btn primary" onclick="startNewConv()">Démarrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILE MODAL ===== -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-box">
+    <div class="modal-title">Mon profil</div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="width:72px;height:72px;background:var(--primary-gradient);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px">👤</div>
+      <div style="font-weight:700;font-size:1rem" id="profileName">—</div>
+      <div style="color:var(--text-secondary);font-size:0.85rem" id="profileEmail">—</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="modal-btn cancel" onclick="toggleTheme()" style="text-align:left">🌙 Basculer le thème</button>
+      <button class="modal-btn cancel" onclick="closeProfileModal();doLogout()" style="text-align:left;color:#ff3b30">🚪 Se déconnecter</button>
+    </div>
+    <div class="modal-btns" style="margin-top:16px">
+      <button class="modal-btn cancel" onclick="closeProfileModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STORY VIEWER ===== -->
+<div id="storyViewer">
+  <div class="story-view-content">
+    <div class="story-progress"><div class="story-progress-fill" id="storyProgressFill"></div></div>
+    <button class="story-close" onclick="closeStory()">✕</button>
+    <div style="font-size:3rem;margin-bottom:16px" id="storyEmoji">✨</div>
+    <div style="font-weight:700;font-size:1.1rem" id="storyAuthor">—</div>
+    <div style="color:rgba(255,255,255,0.7);font-size:0.85rem;margin-top:6px" id="storyText">Statut</div>
+  </div>
+</div>
+
+<!-- ===== FILE INPUT HIDDEN ===== -->
+<input type="file" id="fileInput" style="display:none" onchange="handleFileUpload(event)">
+<input type="file" id="imgInput" style="display:none" accept="image/*" onchange="handleImageUpload(event)">
+
+<!-- ===== TOAST ===== -->
+<div id="toastContainer"></div>
+
+<!-- ===== REACTION MENU ===== -->
+<div id="reactionMenu" class="reaction-menu" style="display:none;position:fixed">
+  <button class="react-btn" onclick="addReaction('❤️')">❤️</button>
+  <button class="react-btn" onclick="addReaction('😂')">😂</button>
+  <button class="react-btn" onclick="addReaction('😮')">😮</button>
+  <button class="react-btn" onclick="addReaction('😢')">😢</button>
+  <button class="react-btn" onclick="addReaction('😡')">😡</button>
+  <button class="react-btn" onclick="addReaction('👍')">👍</button>
+</div>
+
+<script>
+// ============================================================
+//  CONFIG XANO
+// ============================================================
+const XANO = 'https://x8ki-letl-twmt.n7.xano.io/api:5harR6zn';
+
+// ── Endpoints auto-détectés selon les mises à jour Xano ──
+const EP = {
+  login:        ['/auth/login', '/user/login', '/login'],
+  signup:       ['/auth/signup', '/user/signup', '/register', '/signup'],
+  me:           ['/auth/me', '/user/me', '/me'],
+  conversations:['/conversation', '/conversations', '/chat', '/chats', '/room', '/rooms'],
+  messages:     ['/message', '/messages', '/chat/message', '/msg'],
+  sendMessage:  ['/message', '/messages', '/chat/message', '/msg'],
+  users:        ['/user', '/users', '/contact', '/contacts'],
+};
+
+// Essaie plusieurs endpoints jusqu'à trouver le bon
+async function xanoAuto(epList, opts={}) {
+  for (const ep of epList) {
+    try {
+      const h = {'Content-Type':'application/json',...(authToken?{'Authorization':`Bearer ${authToken}`}:{})};
+      const r = await fetch(XANO+ep, {...opts, headers:{...h,...(opts.headers||{})}});
+      if (r.status === 404) continue; // essaie le suivant
+      const d = await r.json();
+      if (!r.ok) throw new XError(d.message||d.error_message||'Erreur', r.status);
+      console.log('✅ Endpoint trouvé:', XANO+ep);
+      return { data: d, endpoint: ep };
+    } catch(e) {
+      if (e.isX) throw e;
+      if (e.message && e.message.includes('404')) continue;
+    }
+  }
+  console.warn('⚠️ Aucun endpoint trouvé parmi:', epList);
+  return { data: null, endpoint: null };
+}
+
+let authToken   = localStorage.getItem('cc_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('cc_user') || 'null');
+let conversations  = [];
+let activeConvId   = null;
+let activeConvData = null;
+let messages       = [];
+let replyTo        = null;
+let currentFilter  = 'all';
+let emojiPickerOpen = false;
+let callInterval   = null;
+let callSeconds    = 0;
+let isMuted = false, isCamOff = false, isSpeakerOff = false;
+let pollingInterval = null;
+let typingTimeout   = null;
+let rightPanelOpen  = false;
+let selectedMsgId   = null;
+let darkTheme       = localStorage.getItem('cc_theme') === 'dark';
+
+// ─── EMOJI DATA ───
+const EMOJI_CATS = [
+  { icon:'😀', name:'Smileys', emojis:['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'] },
+  { icon:'❤️', name:'Cœurs', emojis:['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✌️','🤞','🤟','🤘','🤙','👋','🖐️','✋','👌','🤌','🤏','🤘','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏'] },
+  { icon:'🐶', name:'Animaux', emojis:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🦣','🐘','🦛','🦏','🐪','🐫','🦒','🦘','🦬','🐃'] },
+  { icon:'🍎', name:'Nourriture', emojis:['🍎','🍊','🍋','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🍆','🥦','🥬','🥒','🌽','🥕','🧄','🧅','🥔','🍠','🥐','🥖','🍞','🥨','🧀','🍳','🥚','🥞','🧇','🥓','🥩','🍗','🍖','🌭','🍔','🍟','🍕','🫔','🌮','🌯','🥙','🧆','🥚','🍜','🍝','🍛','🍣','🍱','🥟','🍤','🍙','🍚','🍘','🍥','🥮','🍢','🧁','🍰','🎂','🍮','🍭','🍬','🍫','🍿'] },
+  { icon:'⚽', name:'Sport', emojis:['⚽','🏀','🏈','⚾','🥎','🏐','🏉','🥏','🎾','🏸','🏒','🏑','🥍','🏓','🏕️','🥅','⛳','🎣','🤿','🎽','🎿','🛷','🥌','🪃','🏹','🎯','🪀','🪁','🎱','🎰','🃏','♟️','🎭','🎨','🖼️','🎪','🎤','🎧','🎼','🎵','🎶','🎸','🎹','🥁','🎷','🎺','🎻'] },
+  { icon:'🌍', name:'Voyage', emojis:['🌍','🌎','🌏','🌐','🗺️','🗾','🧭','🏔️','⛰️','🌋','🗻','🏕️','🏖️','🏜️','🏝️','🏞️','🏟️','🏛️','🏗️','🏘️','🏙️','🏚️','🏠','🏡','🏢','🏣','🏤','🏥','🏦','🏧','🏨','🏩','🏪','🏫','🏬','🏭','🏯','🏰','💒','🗼','🗽','⛪','🕌','🛕','🕍','⛩️','🕋','⛲','⛺','🌁','🌃','🌄','🌅','🌆','🌇','🌉','♨️','🌌','🌠','🎇','🎆','🎑'] },
+  { icon:'💼', name:'Objets', emojis:['💼','👜','👝','🎒','🧳','👒','🎓','🧢','⛑️','👑','💍','💎','👓','🕶️','🥽','🌂','☂️','🧵','🧶','👗','👘','🥻','🩱','🩲','🩳','👙','👚','👛','💄','💅','🪮','👞','👟','🥾','🥿','👠','👡','🪖','👢','👒','🎩','🧤','🧣','🧦','🌂'] },
+];
+
+// ─── DEMO CONVERSATIONS ───
+const demoConvs = [
+  { id:1, name:'Alice Martin', emoji:'👩', online:true, unread:2, lastMsg:'Salut ! Tu fais quoi ce soir ?', lastTime:'10:42', isGroup:false },
+  { id:2, name:'Groupe Famille 🏠', emoji:'👨‍👩‍👧‍👦', online:false, unread:5, lastMsg:'Maman: À quelle heure on se retrouve ?', lastTime:'09:15', isGroup:true },
+  { id:3, name:'Thomas B.', emoji:'👨', online:true, unread:0, lastMsg:'👍', lastTime:'Hier', isGroup:false },
+  { id:4, name:'Équipe Travail 💼', emoji:'💼', online:false, unread:0, lastMsg:'Réunion demain à 14h confirmée', lastTime:'Lun', isGroup:true },
+  { id:5, name:'Sophie Leroy', emoji:'👩‍🦰', online:false, unread:1, lastMsg:'Tu as vu le nouveau film ?', lastTime:'Dim', isGroup:false },
+  { id:6, name:'Lucas D.', emoji:'🧑', online:true, unread:0, lastMsg:'On se voit quand ?', lastTime:'Sam', isGroup:false },
+];
+
+const demoMessages = {
+  1: [
+    { id:1, from:'Alice Martin', emoji:'👩', text:'Coucou ! Comment tu vas ?', time:'10:30', out:false, read:true },
+    { id:2, from:'moi', text:'Ça va super ! Et toi ?', time:'10:31', out:true, read:true },
+    { id:3, from:'Alice Martin', emoji:'👩', text:'Très bien merci 😊 Tu fais quoi ce soir ?', time:'10:42', out:false, read:false },
+  ],
+  2: [
+    { id:1, from:'Papa', emoji:'👨', text:'Bonjour tout le monde !', time:'09:00', out:false, read:true },
+    { id:2, from:'Maman', emoji:'👩', text:'Bonjour ! À quelle heure on se retrouve ?', time:'09:15', out:false, read:false },
+  ],
+  3: [
+    { id:1, from:'Thomas B.', emoji:'👨', text:'Super la soirée hier !', time:'Hier 22:00', out:false, read:true },
+    { id:2, from:'moi', text:'Ouais c\'était trop bien 🎉', time:'Hier 22:10', out:true, read:true },
+    { id:3, from:'Thomas B.', emoji:'👨', text:'👍', time:'Hier 22:11', out:false, read:true },
+  ],
+};
+
+// ─── XANO API ───
+class XError extends Error {
+  constructor(m,s){super(m);this.isX=true;this.status=s;}
+}
+
+async function xano(ep, opts={}) {
+  const h = {'Content-Type':'application/json',...(authToken?{'Authorization':`Bearer ${authToken}`}:{})};
+  try {
+    const r = await fetch(XANO+ep,{...opts,headers:{...h,...(opts.headers||{})}});
+    const d = await r.json();
+    if(!r.ok) throw new XError(d.message||d.error_message||'Erreur',r.status);
+    return d;
+  } catch(e) {
+    if(e.isX) throw e;
+    return null; // mode démo
+  }
+}
+
+// ─── AUTH ───
+function switchAuthTab(tab, btn) {
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f=>f.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tab+'Form').classList.add('active');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pwd   = document.getElementById('loginPwd').value;
+  const err   = document.getElementById('loginError');
+  err.style.display='none';
+  if (!email||!pwd){showAuthError('loginError','Remplissez tous les champs');return;}
+  const btn = document.getElementById('loginBtn');
+  btn.innerHTML='<div class="spinner"></div>'; btn.disabled=true;
+  try {
+    const res = await xanoAuto(EP.login, {method:'POST',body:JSON.stringify({email,password:pwd})});
+    const d = res.data;
+    if(d && d.authToken) {
+      authToken=d.authToken; currentUser=d.user||{name:email.split('@')[0],email};
+      saveSession(); bootApp();
+    } else if(d && d.token) {
+      authToken=d.token; currentUser=d.user||{name:email.split('@')[0],email};
+      saveSession(); bootApp();
+    } else if(d===null) {
+      currentUser={name:email.split('@')[0],email,id:1}; saveSession(); bootApp();
+    } else {
+      showAuthError('loginError','Email ou mot de passe incorrect');
+    }
+  } catch(e) {
+    showAuthError('loginError', e.isX ? e.message : 'Email ou mot de passe incorrect');
+  }
+  btn.innerHTML='Se connecter'; btn.disabled=false;
+}
+
+async function doRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pwd   = document.getElementById('regPwd').value;
+  const err   = document.getElementById('registerError');
+  err.style.display='none';
+  if(!name||!email||!pwd){showAuthError('registerError','Remplissez tous les champs');return;}
+  if(pwd.length<6){showAuthError('registerError','Mot de passe trop court (min. 6)');return;}
+  const btn=document.getElementById('registerBtn');
+  btn.innerHTML='<div class="spinner"></div>'; btn.disabled=true;
+  try {
+    const res = await xanoAuto(EP.signup, {method:'POST',body:JSON.stringify({name,email,password:pwd})});
+    const d = res.data;
+    if(d && d.authToken) {
+      authToken=d.authToken; currentUser=d.user||{name,email};
+      saveSession(); bootApp();
+    } else if(d && d.token) {
+      authToken=d.token; currentUser=d.user||{name,email};
+      saveSession(); bootApp();
+    } else if(d===null) {
+      currentUser={name,email,id:1}; saveSession(); bootApp();
+    } else {
+      showAuthError('registerError','Erreur lors de la création du compte');
+    }
+  } catch(e) {
+    showAuthError('registerError', e.isX ? e.message : 'Erreur lors de la création du compte');
+  }
+  btn.innerHTML='Créer mon compte'; btn.disabled=false;
+}
+
+function doLogout() {
+  authToken=null; currentUser=null;
+  localStorage.removeItem('cc_token'); localStorage.removeItem('cc_user');
+  conversations=[]; activeConvId=null; messages=[];
+  if(pollingInterval) clearInterval(pollingInterval);
+  document.getElementById('app').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPwd').value='';
+  document.querySelectorAll('.auth-tab')[0].click();
+}
+
+function saveSession() {
+  if(authToken) localStorage.setItem('cc_token',authToken);
+  if(currentUser) localStorage.setItem('cc_user',JSON.stringify(currentUser));
+}
+
+function showAuthError(id, msg) {
+  const el=document.getElementById(id);
+  el.textContent=msg; el.style.display='block';
+}
+
+// ─── BOOT ───
+function bootApp() {
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  if(darkTheme) applyTheme(true);
+  document.getElementById('profileName').textContent = currentUser?.name||'Utilisateur';
+  document.getElementById('profileEmail').textContent = currentUser?.email||'';
+  loadConversations();
+  buildEmojiPicker();
+  renderOnlineAvatars();
+  // Start polling
+  pollingInterval = setInterval(()=>{ if(activeConvId) pollMessages(); }, 4000);
+  toast('Bienvenue, '+( currentUser?.name||'Utilisateur')+'! 👋');
+}
+
+// ─── CONVERSATIONS ───
+async function loadConversations() {
+  try {
+    const res = await xanoAuto(EP.conversations);
+    const d = res.data;
+    if(d && Array.isArray(d)) {
+      // Normaliser les champs Xano vers le format interne
+      conversations = d.map(c=>({
+        id: c.id,
+        name: c.name || c.title || c.room_name || 'Conversation',
+        emoji: c.emoji || c.avatar || '👤',
+        online: c.online || c.is_online || false,
+        unread: c.unread || c.unread_count || 0,
+        lastMsg: c.lastMsg || c.last_message || c.preview || '',
+        lastTime: c.lastTime || c.updated_at || c.last_time || '',
+        isGroup: c.isGroup || c.is_group || false,
+      }));
+    } else {
+      conversations = demoConvs;
+    }
+  } catch(e) {
+    conversations = demoConvs;
+  }
+  renderConvList();
+}
+
+function renderConvList() {
+  const el = document.getElementById('convList');
+  let list = conversations;
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  if(q) list = list.filter(c=>c.name.toLowerCase().includes(q));
+  if(currentFilter==='unread') list=list.filter(c=>c.unread>0);
+  if(currentFilter==='groups') list=list.filter(c=>c.isGroup);
+
+  if(!list.length) {
+    el.innerHTML='<div style="text-align:center;padding:40px 20px;color:var(--text-secondary);font-size:0.88rem">Aucune conversation</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(c=>`
+    <div class="conv-item${activeConvId===c.id?' active':''}" onclick="openConv(${c.id})" data-id="${c.id}">
+      <div class="conv-avatar">
+        <div class="conv-avatar-img"><span class="avatar-emoji">${c.emoji||'👤'}</span></div>
+        ${c.online?'<div class="online-dot"></div>':''}
+      </div>
+      <div class="conv-info">
+        <div class="conv-top">
+          <span class="conv-name">${escH(c.name)}</span>
+          <span class="conv-time${c.unread?' unread':''}">${c.lastTime||''}</span>
+        </div>
+        <div class="conv-preview">
+          <span class="conv-last-msg${c.unread?' unread':''}">${escH(c.lastMsg||'')}</span>
+          ${c.unread?`<span class="unread-badge">${c.unread}</span>`:''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterConvs() { renderConvList(); }
+function setFilter(f, btn) {
+  currentFilter=f;
+  document.querySelectorAll('.filter-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderConvList();
+}
+
+// ─── OPEN CONVERSATION ───
+async function openConv(id) {
+  activeConvId = id;
+  activeConvData = conversations.find(c=>c.id===id)||demoConvs.find(c=>c.id===id)||{};
+  // Mark as read
+  if(activeConvData.unread) {
+    activeConvData.unread=0;
+    renderConvList();
+  }
+  // Update header
+  document.getElementById('chatHeaderAvatar').textContent = activeConvData.emoji||'👤';
+  document.getElementById('chatHeaderName').textContent = activeConvData.name||'Conversation';
+  const statusEl = document.getElementById('chatHeaderStatus');
+  statusEl.textContent = activeConvData.online ? 'En ligne' : 'Hors ligne';
+  statusEl.className = 'chat-header-status'+(activeConvData.online?' online':'');
+  // Right panel
+  document.getElementById('rpAvatar').textContent = activeConvData.emoji||'👤';
+  document.getElementById('rpName').textContent = activeConvData.name||'—';
+  document.getElementById('rpStatus').textContent = activeConvData.online?'En ligne':'Hors ligne';
+
+  // Show chat
+  document.getElementById('emptyState').style.display='none';
+  const cv = document.getElementById('chatView');
+  cv.style.display='flex';
+
+  // Mobile
+  document.getElementById('sidebar').classList.add('hidden-mobile');
+  document.getElementById('chatArea').classList.add('active-mobile');
+
+  renderConvList();
+  await loadMessages(id);
+}
+
+function goBackToList() {
+  document.getElementById('sidebar').classList.remove('hidden-mobile');
+  document.getElementById('chatArea').classList.remove('active-mobile');
+}
+
+// ─── MESSAGES ───
+async function loadMessages(convId) {
+  const area = document.getElementById('messagesArea');
+  area.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-secondary)">Chargement...</div>';
+  let msgs = null;
+  try {
+    const res = await xanoAuto(EP.messages.map(ep=>ep+'?conversation_id='+convId+'&room_id='+convId+'&chat_id='+convId));
+    if(res.data && Array.isArray(res.data)) {
+      msgs = res.data.map(m=>({
+        id: m.id,
+        from: m.from || m.sender_name || m.user?.name || 'Contact',
+        emoji: m.emoji || m.sender?.emoji || '👤',
+        text: m.text || m.content || m.body || m.message || '',
+        image: m.image || m.img || m.attachment || null,
+        time: m.time || m.created_at || m.timestamp || timeNow(),
+        out: m.out || (m.sender_id && currentUser && String(m.sender_id)===String(currentUser.id)) || false,
+        read: m.read || m.is_read || false,
+        reactions: m.reactions || [],
+        replyTo: m.replyTo || m.reply_to_text || null,
+      }));
+    }
+  } catch(e) {}
+  if(msgs && msgs.length) messages=msgs;
+  else messages = demoMessages[convId]||generateDemoMsgs();
+  renderMessages();
+}
+
+async function pollMessages() {
+  if(!activeConvId) return;
+  try {
+    const res = await xanoAuto(EP.messages.map(ep=>ep+'?conversation_id='+activeConvId+'&room_id='+activeConvId));
+    if(res.data && Array.isArray(res.data) && res.data.length !== messages.length) {
+      messages = res.data.map(m=>({
+        id: m.id,
+        from: m.from || m.sender_name || m.user?.name || 'Contact',
+        emoji: m.emoji || '👤',
+        text: m.text || m.content || m.body || m.message || '',
+        image: m.image || null,
+        time: m.time || m.created_at || timeNow(),
+        out: m.out || (m.sender_id && currentUser && String(m.sender_id)===String(currentUser.id)) || false,
+        read: m.read || false,
+        reactions: m.reactions || [],
+      }));
+      renderMessages();
+    }
+  } catch(e) {}
+}
+
+function generateDemoMsgs() {
+  return [
+    {id:1,from:'Contact',emoji:'👤',text:'Bonjour ! Comment tu vas ?',time:timeNow(-10),out:false,read:true},
+    {id:2,from:'moi',text:'Très bien ! Et toi ?',time:timeNow(-8),out:true,read:true},
+    {id:3,from:'Contact',emoji:'👤',text:'Super bien merci 😊',time:timeNow(-5),out:false,read:true},
+  ];
+}
+
+function timeNow(minOffset=0) {
+  const d=new Date(Date.now()+minOffset*60000);
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+}
+
+function renderMessages() {
+  const area=document.getElementById('messagesArea');
+  if(!messages.length){area.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-secondary)">Aucun message<br><span style="font-size:2rem">👋</span></div>';return;}
+
+  let html='';
+  let lastDate='';
+
+  messages.forEach((m,i)=>{
+    const isOut = m.out || (m.sender_id && currentUser && m.sender_id===currentUser.id);
+    const isFirst = i===0 || (messages[i-1].out!==m.out);
+    const isLast  = i===messages.length-1 || (messages[i+1].out!==m.out);
+    const isEmojiOnly = /^(\p{Emoji}\s*)+$/u.test(m.text||'') && (m.text||'').trim().length<=4;
+
+    html+=`<div class="msg-row${isOut?' out':''}" id="msg_${m.id}" oncontextmenu="showReactionMenu(event,${m.id})">
+      ${!isOut?`<div class="msg-avatar-sm${isLast?'':' hidden'}">${m.emoji||'👤'}</div>`:''}
+      <div>
+        ${!isOut&&isFirst&&activeConvData.isGroup?`<div style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:2px;margin-left:4px">${escH(m.from||'')}</div>`:''}
+        ${m.replyTo?`<div style="background:var(--hover);border-left:3px solid var(--primary);border-radius:8px;padding:4px 10px;margin-bottom:3px;font-size:0.78rem;color:var(--text-secondary);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↩ ${escH(m.replyTo)}</div>`:''}
+        <div class="bubble${isOut?' out':' in'}${isEmojiOnly?' emoji-only':''}" onclick="handleBubbleClick(${m.id})">
+          ${m.image?`<img class="msg-img" src="${m.image}" alt="image" onclick="openImgViewer('${m.image}');event.stopPropagation()"><br>`:'' }
+          ${m.text?escH(m.text):''}
+          ${m.voice?buildVoiceBubble():''}
+        </div>
+        ${m.reactions&&m.reactions.length?`<div class="bubble-reactions">${m.reactions.map(r=>`<span class="reaction-chip" onclick="addReaction('${r}')">${r}</span>`).join('')}</div>`:''}
+      </div>
+    </div>`;
+
+    if(isLast&&isOut) {
+      html+=`<div class="msg-meta out"><span>${m.time||''}</span>${m.read?'<span class="msg-read">✓✓</span>':'<span>✓</span>'}</div>`;
+    } else if(isLast&&!isOut) {
+      html+=`<div class="msg-meta"><span>${m.time||''}</span></div>`;
+    }
+  });
+
+  area.innerHTML=html;
+  area.scrollTop=area.scrollHeight;
+}
+
+function buildVoiceBubble() {
+  const bars = Array(16).fill(0).map(()=>`<div class="voice-bar" style="height:${Math.random()*16+4}px"></div>`).join('');
+  return `<div class="voice-msg">
+    <button class="voice-btn" onclick="playVoice(this)">▶</button>
+    <div class="voice-wave">${bars}</div>
+    <span class="voice-dur">0:${Math.floor(Math.random()*50+10)}</span>
+  </div>`;
+}
+
+// ─── SEND MESSAGE ───
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  const isLike = !text;
+  const msgText = isLike ? '👍' : text;
+
+  if(!activeConvId) { toast('Sélectionnez une conversation'); return; }
+
+  const now = timeNow();
+  const newMsg = {
+    id: Date.now(), from:'moi', text:msgText,
+    time:now, out:true, read:false,
+    replyTo: replyTo ? replyTo.text : null
+  };
+
+  messages.push(newMsg);
+  input.value=''; input.style.height='auto';
+  cancelReply();
+  updateSendBtn();
+  renderMessages();
+
+  // Update conv preview
+  const conv = conversations.find(c=>c.id===activeConvId)||demoConvs.find(c=>c.id===activeConvId);
+  if(conv){ conv.lastMsg=msgText; conv.lastTime=now; renderConvList(); }
+
+  // Close emoji picker
+  if(emojiPickerOpen) toggleEmojiPicker();
+
+  // Xano — envoi avec auto-détection endpoint
+  try {
+    const res = await xanoAuto(EP.sendMessage, {
+      method:'POST',
+      body:JSON.stringify({
+        conversation_id: activeConvId,
+        room_id: activeConvId,
+        chat_id: activeConvId,
+        text: msgText,
+        content: msgText,
+        body: msgText,
+        message: msgText,
+        reply_to: replyTo?.id||null,
+        sender_id: currentUser?.id||null,
+      })
+    });
+    if(res.data && res.data.id) newMsg.id=res.data.id;
+  } catch(e) { /* mode démo */ }
+
+  // Simulate reply in demo mode (30% chance)
+  if(!authToken && Math.random()<0.35) simulateDemoReply();
+}
+
+function simulateDemoReply() {
+  const replies = [
+    'Super !', 'Ah ok 😊', 'Bien sûr !', 'Je vois ce que tu veux dire',
+    'C\'est parfait !', 'On se voit quand ?', 'J\'adore cette idée !',
+    'Tu as raison', '😂😂😂', 'Trop bien !!', 'Ouais carrément',
+  ];
+  const delay = 1500+Math.random()*3000;
+  // Show typing
+  setTimeout(()=>{
+    document.getElementById('typingArea').style.display='block';
+    document.getElementById('typingName').textContent=(activeConvData?.name||'Contact')+' est en train d\'écrire...';
+    setTimeout(()=>{
+      document.getElementById('typingArea').style.display='none';
+      const reply = {
+        id:Date.now(), from:activeConvData?.name||'Contact',
+        emoji:activeConvData?.emoji||'👤',
+        text:replies[Math.floor(Math.random()*replies.length)],
+        time:timeNow(), out:false, read:false
+      };
+      messages.push(reply);
+      renderMessages();
+      const conv=conversations.find(c=>c.id===activeConvId)||demoConvs.find(c=>c.id===activeConvId);
+      if(conv){conv.lastMsg=reply.text;conv.lastTime=reply.time;renderConvList();}
+    }, delay);
+  }, 600);
+}
+
+// ─── INPUT HANDLING ───
+function onInputChange() {
+  const input=document.getElementById('msgInput');
+  input.style.height='auto';
+  input.style.height=Math.min(input.scrollHeight,100)+'px';
+  updateSendBtn();
+}
+
+function updateSendBtn() {
+  const text=document.getElementById('msgInput').value.trim();
+  const btn=document.getElementById('sendBtn');
+  const icon=document.getElementById('sendIcon');
+  if(text) { btn.classList.remove('like-mode'); icon.textContent='➤'; }
+  else { btn.classList.add('like-mode'); icon.textContent='👍'; }
+}
+
+function onInputKeydown(e) {
+  if(e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ─── REPLY ───
+function setReply(msg) {
+  replyTo=msg;
+  document.getElementById('replyPreview').classList.add('visible');
+  document.getElementById('replyPreviewText').textContent=msg.text||'Message';
+  document.getElementById('msgInput').focus();
+}
+
+function cancelReply() {
+  replyTo=null;
+  document.getElementById('replyPreview').classList.remove('visible');
+}
+
+function handleBubbleClick(id) {
+  const msg=messages.find(m=>m.id===id);
+  if(msg) setReply(msg);
+}
+
+// ─── REACTION MENU ───
+let reactionTargetId=null;
+function showReactionMenu(e, msgId) {
+  e.preventDefault();
+  reactionTargetId=msgId;
+  const menu=document.getElementById('reactionMenu');
+  menu.style.display='flex';
+  menu.style.left=Math.min(e.clientX,window.innerWidth-220)+'px';
+  menu.style.top=(e.clientY-60)+'px';
+  selectedMsgId=msgId;
+  setTimeout(()=>document.addEventListener('click',closeReactionMenu,{once:true}),100);
+}
+
+function closeReactionMenu() {
+  document.getElementById('reactionMenu').style.display='none';
+}
+
+function addReaction(emoji) {
+  const msg=messages.find(m=>m.id===selectedMsgId);
+  if(!msg) return;
+  if(!msg.reactions) msg.reactions=[];
+  if(!msg.reactions.includes(emoji)) msg.reactions.push(emoji);
+  renderMessages();
+  closeReactionMenu();
+}
+
+// ─── EMOJI PICKER ───
+function buildEmojiPicker() {
+  const catsEl=document.getElementById('emojiCats');
+  const gridEl=document.getElementById('emojiGrid');
+  catsEl.innerHTML=EMOJI_CATS.map((c,i)=>`<button class="emoji-cat-btn${i===0?' active':''}" onclick="showEmojiCat(${i},this)">${c.icon}</button>`).join('');
+  showEmojiCatGrid(0);
+}
+
+function showEmojiCat(i, btn) {
+  document.querySelectorAll('.emoji-cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  showEmojiCatGrid(i);
+}
+
+function showEmojiCatGrid(i) {
+  document.getElementById('emojiGrid').innerHTML=EMOJI_CATS[i].emojis.map(e=>`<button class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`).join('');
+}
+
+function toggleEmojiPicker() {
+  emojiPickerOpen=!emojiPickerOpen;
+  document.getElementById('emojiPicker').classList.toggle('visible',emojiPickerOpen);
+}
+
+function insertEmoji(e) {
+  const input=document.getElementById('msgInput');
+  input.value+=e; input.focus();
+  updateSendBtn();
+}
+
+// ─── GIF / FILE / IMAGE ───
+function toggleGifPicker() {
+  toast('Sélection GIF bientôt disponible 🎬');
+}
+
+function triggerFileUpload() { document.getElementById('fileInput').click(); }
+function triggerImageUpload() { document.getElementById('imgInput').click(); }
+
+function handleFileUpload(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const msg={id:Date.now(),from:'moi',text:'📎 '+f.name,time:timeNow(),out:true,read:false};
+  messages.push(msg); renderMessages(); toast('Fichier envoyé : '+f.name);
+  e.target.value='';
+}
+
+function handleImageUpload(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const msg={id:Date.now(),from:'moi',image:ev.target.result,text:'',time:timeNow(),out:true,read:false};
+    messages.push(msg); renderMessages();
+    const conv=conversations.find(c=>c.id===activeConvId)||demoConvs.find(c=>c.id===activeConvId);
+    if(conv){conv.lastMsg='📷 Photo';conv.lastTime=timeNow();renderConvList();}
+  };
+  reader.readAsDataURL(f);
+  e.target.value='';
+}
+
+// ─── IMAGE VIEWER ───
+function openImgViewer(src) {
+  document.getElementById('viewerImg').src=src;
+  document.getElementById('imgViewer').style.display='flex';
+}
+function closeImgViewer() { document.getElementById('imgViewer').style.display='none'; }
+
+// ─── CALL ───
+function startCall(type) {
+  document.getElementById('callOverlay').style.display='flex';
+  document.getElementById('callAvatar').textContent=activeConvData?.emoji||'👤';
+  document.getElementById('callName').textContent=activeConvData?.name||'Contact';
+  document.getElementById('callStatus').textContent=type==='video'?'Appel vidéo en cours...':'Appel audio en cours...';
+  callSeconds=0;
+  document.getElementById('callTimer').textContent='00:00';
+  callInterval=setInterval(()=>{
+    callSeconds++;
+    const m=Math.floor(callSeconds/60).toString().padStart(2,'0');
+    const s=(callSeconds%60).toString().padStart(2,'0');
+    document.getElementById('callTimer').textContent=m+':'+s;
+  },1000);
+}
+
+function endCall() {
+  clearInterval(callInterval);
+  document.getElementById('callOverlay').style.display='none';
+  isMuted=false; isCamOff=false;
+  document.getElementById('muteBtn').textContent='🎤';
+  document.getElementById('camBtn').textContent='📷';
+  toast('Appel terminé — '+Math.floor(callSeconds/60)+'m '+( callSeconds%60)+'s');
+}
+
+function toggleMute() {
+  isMuted=!isMuted;
+  document.getElementById('muteBtn').textContent=isMuted?'🔇':'🎤';
+}
+function toggleCam() {
+  isCamOff=!isCamOff;
+  document.getElementById('camBtn').textContent=isCamOff?'📵':'📷';
+}
+function toggleSpeaker() {
+  isSpeakerOff=!isSpeakerOff;
+  document.getElementById('callOverlay').querySelector('.call-btn.speaker').textContent=isSpeakerOff?'🔈':'🔊';
+}
+
+// ─── NEW CONV MODAL ───
+function openNewConvModal() {
+  // Populate suggested contacts
+  const sc=document.getElementById('suggestedContacts');
+  const demo=['Marie C. 👩','Pierre D. 👨','Julie M. 👩‍🦱','Marc R. 🧔'];
+  sc.innerHTML=demo.map(n=>`<div onclick="selectContact('${n}')" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='var(--hover)'" onmouseout="this.style.background='transparent'">
+    <div style="width:36px;height:36px;border-radius:50%;background:var(--primary-gradient);display:flex;align-items:center;justify-content:center;font-size:1rem">${n.split(' ')[2]||'👤'}</div>
+    <span style="font-weight:600;font-size:0.9rem">${n.split(' ')[0]+' '+n.split(' ')[1]}</span>
+  </div>`).join('');
+  document.getElementById('newConvModal').classList.add('active');
+}
+
+function closeNewConvModal() { document.getElementById('newConvModal').classList.remove('active'); }
+
+function selectContact(name) {
+  document.getElementById('newConvName').value=name.replace(/[^\w\s]/g,'').trim();
+}
+
+function startNewConv() {
+  const name=document.getElementById('newConvName').value.trim();
+  if(!name){toast('Entrez un nom');return;}
+  const newConv={id:Date.now(),name,emoji:'👤',online:false,unread:0,lastMsg:'Nouvelle conversation',lastTime:'Maintenant',isGroup:false};
+  conversations.unshift(newConv);
+  demoConvs.unshift(newConv);
+  demoMessages[newConv.id]=[];
+  renderConvList();
+  closeNewConvModal();
+  openConv(newConv.id);
+}
+
+// ─── PROFILE MODAL ───
+function openProfileModal() { document.getElementById('profileModal').classList.add('active'); }
+function closeProfileModal() { document.getElementById('profileModal').classList.remove('active'); }
+
+// ─── RIGHT PANEL ───
+function toggleRightPanel() {
+  rightPanelOpen=!rightPanelOpen;
+  document.getElementById('rightPanel').classList.toggle('hidden',!rightPanelOpen);
+}
+
+// ─── MORE MENU ───
+function openMoreMenu() {
+  const items=['🔕 Mettre en sourdine','📦 Archiver','🗑️ Supprimer','🚫 Bloquer'];
+  toast(items[Math.floor(Math.random()*items.length)]+' (démo)');
+}
+
+// ─── CONV ACTIONS ───
+function muteConv() { toast('Conversation mise en sourdine 🔕'); }
+function blockUser() { toast('Utilisateur bloqué 🚫'); }
+function archiveConv() {
+  if(activeConvId) {
+    conversations=conversations.filter(c=>c.id!==activeConvId);
+    activeConvId=null;
+    document.getElementById('emptyState').style.display='flex';
+    document.getElementById('chatView').style.display='none';
+    if(rightPanelOpen) toggleRightPanel();
+    renderConvList();
+    toast('Conversation archivée 📦');
+  }
+}
+function deleteConvConfirm() {
+  if(confirm('Supprimer cette conversation ?')) {
+    archiveConv();
+    toast('Conversation supprimée 🗑️');
+  }
+}
+
+// ─── ONLINE AVATARS ───
+function renderOnlineAvatars() {
+  const online=['👩','👨','🧔','👩‍🦰','🧑','👩‍🦱'];
+  const names=['Alice','Thomas','Marc','Sophie','Lucas','Emma'];
+  document.getElementById('onlineAvatars').innerHTML=online.map((e,i)=>`
+    <div class="online-av" onclick="toast('${names[i]} — En ligne')">
+      <div class="online-av-img">${e}</div>
+      <div class="online-dot"></div>
+    </div>
+  `).join('');
+}
+
+// ─── STORIES / STATUS ───
+const storyData=[
+  {author:'Alice',emoji:'👩',text:'Bonne journée à tous ! ☀️'},
+  {author:'Thomas',emoji:'👨',text:'Au bureau 💼'},
+  {author:'Sophie',emoji:'👩‍🦰',text:'Weekend en famille 🏡'},
+  {author:'Lucas',emoji:'🧑',text:'En vacances 🏖️'},
+];
+
+function setNav(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav'+tab.charAt(0).toUpperCase()+tab.slice(1))?.classList.add('active');
+  if(tab==='stories') openStory(storyData[Math.floor(Math.random()*storyData.length)]);
+  else if(tab==='calls') toast('Aucun appel récent 📞');
+  else if(tab==='people') toast('Contacts bientôt disponibles 👥');
+}
+
+function openStory(s) {
+  document.getElementById('storyEmoji').textContent=s.emoji;
+  document.getElementById('storyAuthor').textContent=s.author;
+  document.getElementById('storyText').textContent=s.text;
+  // Reset animation
+  const fill=document.getElementById('storyProgressFill');
+  fill.style.animation='none';
+  fill.offsetHeight; // reflow
+  fill.style.animation='';
+  document.getElementById('storyViewer').style.display='flex';
+  setTimeout(closeStory,5500);
+}
+
+function closeStory() { document.getElementById('storyViewer').style.display='none'; }
+
+// ─── THEME ───
+function toggleTheme() {
+  darkTheme=!darkTheme; applyTheme(darkTheme);
+  localStorage.setItem('cc_theme',darkTheme?'dark':'');
+}
+function applyTheme(dark) {
+  document.documentElement.setAttribute('data-theme',dark?'dark':'');
+  document.querySelector('.theme-btn').textContent=dark?'☀️':'🌙';
+}
+
+// ─── VOICE ───
+function playVoice(btn) {
+  btn.textContent=btn.textContent==='▶'?'⏸':'▶';
+  setTimeout(()=>{btn.textContent='▶';},3000);
+}
+
+// ─── UTILITY ───
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function toast(msg, dur=2800) {
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast'; t.textContent=msg; c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(10px)'; t.style.transition='all 0.3s ease'; setTimeout(()=>t.remove(),300); },dur);
+}
+
+// ─── INIT ───
+document.addEventListener('DOMContentLoaded',()=>{
+  // Enter key on auth
+  ['loginEmail','loginPwd'].forEach(id=>{
+    document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  });
+  ['regName','regEmail','regPwd'].forEach(id=>{
+    document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
+  });
+
+  // Close emoji picker on click outside
+  document.addEventListener('click',e=>{
+    if(emojiPickerOpen && !e.target.closest('#emojiPicker') && !e.target.closest('.input-emoji-btn')) {
+      emojiPickerOpen=false; document.getElementById('emojiPicker').classList.remove('visible');
+    }
+    if(e.target===document.getElementById('newConvModal')) closeNewConvModal();
+    if(e.target===document.getElementById('profileModal')) closeProfileModal();
+  });
+
+  // Apply saved theme
+  if(darkTheme) applyTheme(true);
+
+  // Restore session
+  if(currentUser) bootApp();
+});
+</script>
+</body>
+</html>
